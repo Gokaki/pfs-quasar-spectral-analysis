@@ -1,0 +1,70 @@
+{
+  "input_kind": "constructed_only",
+  "observed_research_data_used": false,
+  "full_fitter_executed": false,
+  "config_sha256": "09c6553cbe9c2ac1271f52b5e6e22f5c21abf5971e1f3b88ee26ff4b4eeba9d9",
+  "component_membership": [
+    "MgII_br1_1",
+    "MgII_br2_1"
+  ],
+  "profile_observables": {
+    "lambda_peak_rest_initial_angstrom": 2795.94375,
+    "lambda_centroid_rest_initial_angstrom": 2800.318896365003,
+    "velocity_peak_initial_frame_kms": -300.59583216168903,
+    "velocity_centroid_initial_frame_kms": 168.05477359948893,
+    "fwhm_observed_kms": 2582.1412273601863,
+    "sigma_line_observed_kms": 1520.0762519887471,
+    "v05_kms": -1962.8067521724165,
+    "v50_kms": -33.8819124315234,
+    "v95_kms": 3056.6535630758394,
+    "halfmax_topology_count": 1,
+    "peak_ambiguous": false,
+    "fwhm_ambiguous": false,
+    "profile_area_in_backend_units_angstrom": 117.92220346229047
+  },
+  "grid_convergence": {
+    "initial_grid_points": 2001,
+    "final_grid_points": 64001,
+    "number_of_refinements": 5,
+    "converged": true,
+    "velocity_tolerance_kms": 1.0,
+    "required_consecutive_stable_steps": 2,
+    "convergence_history": [
+      {
+        "peak_kms": 5.3558277444996065,
+        "centroid_kms": 6.819533382440568e-09,
+        "sigma_line_kms": 2.2701442503603175e-08,
+        "fwhm_kms": 0.030291423802282225
+      },
+      {
+        "peak_kms": 0.0,
+        "centroid_kms": 1.7048762401827844e-09,
+        "sigma_line_kms": 5.674792191712186e-09,
+        "fwhm_kms": 0.003983845643688255
+      },
+      {
+        "peak_kms": 1.3389569361127087,
+        "centroid_kms": 3.8969005800026935e-10,
+        "sigma_line_kms": 1.4190391084412113e-09,
+        "fwhm_kms": 0.0004464945864128822
+      },
+      {
+        "peak_kms": 0.6694784680563544,
+        "centroid_kms": 9.742961992742494e-11,
+        "sigma_line_kms": 3.5493030736688524e-10,
+        "fwhm_kms": 0.0004566232050819963
+      },
+      {
+        "peak_kms": 0.0,
+        "centroid_kms": 4.871480996371247e-11,
+        "sigma_line_kms": 8.93578544491902e-11,
+        "fwhm_kms": 3.1716248031443683e-05
+      }
+    ]
+  },
+  "combined_profile_peak_A": 2798.746875,
+  "sky_percentile": 95.0,
+  "sky_threshold": 0.9513433669744606,
+  "pixel_count": 601,
+  "excluded_count": 31
+}
