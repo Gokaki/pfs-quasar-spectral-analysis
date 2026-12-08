@@ -1,0 +1,2 @@
+This is a placeholder used only by the injected-backend interface test.
+It is not a valid PyQSOFit parameter file or a research recipe.
