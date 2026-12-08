@@ -1,65 +1,75 @@
-# Research methods and the portable subset
+# Spectral methods
 
-## From spectra to a line measurement
+## Prepare observed pixels
 
-The research began with reduced one-dimensional PFS spectra. Relevant arrays
-were wavelength, flux density, variance and mask information. Pixel masks and
-positive variance determine which pixels can enter a weighted objective.
-The portable input function takes these arrays directly and preserves the
-original-length selector.
+Supply aligned wavelength, flux density, variance and mask arrays. `prepare_pixels` retains rows with finite positive wavelength, finite flux, finite positive variance and no caller-selected rejection bits. It returns those rows in their original order, with the original-length Boolean selector and quality counts. See [input preparation](input-quality.md) for accepted types and units.
 
-The broad-line backend used observed-frame vacuum wavelengths in Angstrom and
-F_lambda values scaled to 1e-17 erg s^-1 cm^-2 Angstrom^-1. The source conversion
-uses 1 nJy = 1e-32 erg s^-1 cm^-2 Hz^-1 and
+The backend input uses observed-frame vacuum wavelengths in Angstrom and F_lambda scaled to `1e-17 erg s^-1 cm^-2 Angstrom^-1`. The conversion uses `1 nJy = 1e-32 erg s^-1 cm^-2 Hz^-1` and
 
-`F_lambda = F_nu * c_A_per_second / wavelength_A**2`.
+```text
+wavelength_A = wavelength_nm * 10
+F_lambda = flux_njy * 1e-32 * 2.99792458e18 / wavelength_A**2
+```
 
-The same linear conversion applies to one-sigma errors, after taking the square
-root of variance. A spectrum supplied as F_nu must not be integrated over
-wavelength and called an energy flux without this conversion.
+Apply the same linear conversion to `sqrt(variance_njy2)` to obtain one-sigma errors. Integrating a flux density over wavelength requires this F_nu-to-F_lambda conversion first.
 
-## Fitting and component membership
+## Configure a fit
 
-A line model can contain continuum, Fe emission, broad components and narrow components. The supplied configuration identifies the components and fitting window explicitly. The fit context and the profile-measurement window have different purposes.
+Install PyQSOFit and supply the parameter and template files required by that installation. Load your prepared arrays and call the adapter with explicit settings:
 
-`fitting.broad_profile` retains the research expression
+```python
+import numpy as np
+from pfs_methods.fitting import fit_and_measure
 
-`sum(scale * exp(-0.5 * ((ln(wavelength) - center_log) / sigma_log)**2))`
+with np.load("artifacts/prepared_pixels/prepared_pixels.npz", allow_pickle=False) as source:
+    pixels = {name: source[name] for name in
+              ("wavelength_obs_A", "flux_obs_scaled", "sigma_obs_scaled")}
 
-over explicitly selected broad components. Narrow Mg II, Fe and continuum are
-outside that primary profile. The portable adaptation rejects incomplete or
-invalid selected components rather than accepting a partial reconstruction.
+configuration = {
+    "parameter_file": "local_fit/qsopar.fits",
+    "fit_range_A": [1970, 3400],
+    "science_window_A": [2700, 2900],
+    "reference_A": 2798.75,
+    "science_prefixes": ["MgII_br1", "MgII_br2"],
+    "fit_arguments": {"Fe_uv_op": True, "poly": False, "BC": False},
+    "resources": {"max_evaluated_points": 254007},
+}
+result = fit_and_measure(pixels, z_initial=1.0, configuration=configuration)
+print(result["component_membership"])
+print(result["observables"], result["grid_convergence"])
+```
 
-`fit_and_measure` follows the original public `QSOFit(...)` / `Fit(...)` call
-structure, using an external parameter file and explicit context. Its output
-includes component membership, the evaluated broad-only array and grid
-convergence. This adapter does not reproduce the complete research runner's
-sample-permission, environment, recipe and quality-gate machinery.
+Replace the local parameter path, redshift, windows, component prefixes and Fit arguments for your spectrum and backend version. The parameter file above is a user-supplied file. The initial redshift defines the initial-rest coordinate, `wavelength_obs_A / (1 + z_initial)`. Both windows use that coordinate; the science window must lie within the fitting range. The backend receives observed-frame arrays.
+
+Supply at least three retained pixels in strictly increasing wavelength order, including at least three within the fitting range. Reorder all aligned arrays together before calling the adapter. It checks array structure, finite values, positive wavelengths/errors and configuration fields before constructing the backend.
+
+The adapter calls `QSOFit(...)` and `Fit(...)`. It sets `wave_range` from `fit_range_A`, `param_file_name` from the local parameter file and `epsilon_jitter=0`; these keys are reserved in `fit_arguments`. Other Fit arguments pass through to your backend. Resource limits apply to profile measurement after the fit; configure the backend's own iteration or sampling limits through its supported arguments.
+
+## Select the broad profile
+
+A model can contain continuum, Fe emission, broad components and narrow components. `broad_profile` sums the explicitly selected broad-component prefixes using
+
+```text
+sum(scale * exp(-0.5 * ((ln(wavelength_A) - center_log) / sigma_log)**2))
+```
+
+A component's centre is in natural-log Angstrom and its sigma is in log-wavelength units. The sum retains the original density expression, without a `1 / wavelength` factor. The broad Mg II measurement uses this sum after continuum/Fe treatment. Narrow Mg II is kept outside the selected broad profile.
+
+The component list returned with the measurements lets you check which fitted terms entered the sum. Incomplete, complex or invalid selected parameters raise an error. Inspect residuals, parameter boundaries and alternative component choices when assessing a fitted spectrum.
 
 ## Peak, widths and numerical checks
 
-The retained `profile_observables` and `adaptive_measure` functions measure the
-total supplied emission profile in a finite wavelength window. They clip
-negative profile values to zero, find the global maximum, and measure moments
-and cumulative-profile quantiles. The input must already represent the selected
-emission components.
+`profile_observables` clips negative profile samples to zero, locates the global maximum, and measures moments and cumulative-profile quantiles over the supplied finite wavelength window. The input profile must already contain the intended emission components.
 
-The original grid begins at 2,001 points and refines intervals until the changes
-in peak, centroid, FWHM and line dispersion remain below 1 km/s for consecutive
-steps, subject to the recorded refinement limit. This is numerical grid
-convergence, not a measurement-error estimate. Separate competing peaks or a
-half-maximum crossing outside the window can invalidate a width even when a
-peak position is available. The source's `fwhm_observed_kms` field is not
-corrected for instrumental broadening.
+`adaptive_measure` begins with 2,001 points. It refines the grid until changes in peak velocity, centroid velocity, FWHM and line dispersion are strictly below 1 km/s for two consecutive comparisons, or a resource limit stops further refinement. The result records the actual grids and stopping reason. [Resource controls](resources.md) give the defaults and budget settings.
 
-The general profile area retains the input backend's density units integrated
-over Angstrom. Its physical interpretation depends on the supplied density
-convention. The example deliberately uses arbitrary units.
+A split half-maximum region or a crossing outside the window leaves FWHM undefined even when the peak is available. Python results use `NaN` for an undefined width; the example's strict JSON uses `null` and lists the affected paths in `undefined_fields`. The ambiguity flags remain available. A budget stop saves the last complete grid with `converged: false`.
+
+Grid stability measures numerical resolution. Estimate observational uncertainty and model sensitivity separately. `fwhm_observed_kms` retains the source field name and includes instrumental broadening. Profile area has the input backend's density unit integrated over Angstrom; the constructed example uses arbitrary units.
 
 ## Relative line coordinates
 
-The retained historical formulas use vacuum reference wavelengths
-2798.75 Angstrom for blended Mg II and 5008.240 Angstrom for [O III].
+The retained formulas use vacuum reference wavelengths 2798.75 Angstrom for blended Mg II and 5008.240 Angstrom for [O III]:
 
 ```text
 1 + z_MgII = lambda_MgII_peak_observed / 2798.75
@@ -68,32 +78,18 @@ The retained historical formulas use vacuum reference wavelengths
 delta_v = c_kms * ((1 + z_MgII) / (1 + z_proxy) - 1)
 ```
 
-Negative delta_v means a Mg II blueshift relative to the proxy. The -37 km/s
-population mean correction came from the research's prior-literature convention;
-it is not a calibrated systemic truth for each object. The source also computes
-a relativistic Doppler alternative as a convention sensitivity. These formulas
-are retained for correspondence with that development code, and should not be
-silently replaced by a log-redshift coordinate in a historical comparison.
+Negative delta_v means a Mg II blueshift relative to the proxy. The -37 km/s correction is the prior-literature population mean adopted in the research. An individual narrow-line core can differ from that mean. The code also returns a relativistic Doppler alternative for comparing conventions.
 
-Monte Carlo draws in the research quantified conditional measurement scatter;
-tracer population scatter and model sensitivity were tracked separately.
-The coordinate helpers do not qualify either reference or science measurement.
+Check the broad-line measurement and chosen narrow-line reference before interpreting their velocity difference. Conditional measurement scatter, tracer population scatter and model sensitivity require separate estimates.
 
 ## Sky-pixel sensitivity
 
-The selector ranks supplied sky F_nu values among valid pixels in the chosen context and excludes pixels at or above the 95th percentile. It does not expand the mask to neighboring pixels. The caller chooses the context and any subsequent fitting procedure.
+`sky_mask` ranks supplied sky F_nu values within the caller's valid-pixel context and excludes values at or above the 95th percentile. It leaves neighbouring pixels unchanged. Equal values at the threshold can exclude more than five percent; an all-equal array is covered by a test.
 
-The portable `sky_mask` retains that threshold rule exactly. Its input must be
-the intended valid-pixel window. Equal values at the threshold can exclude more
-than five percent; the all-equal case is covered by a test. The included example
-shows selection only. The example contains no observational result or interpretation.
+Keep the resulting exclusion mask aligned with the original pixel rows when setting up a sensitivity comparison. The example plots selection on constructed pixels; fitting a masked spectrum requires the corresponding fitting configuration.
 
-## Earlier catalog matching
+## Catalogue geometry
 
-The geometry helper compares supplied sky-coordinate arrays.
-The retained spherical-separation function uses the haversine expression and
-clips its floating-point argument to [0, 1]. It returns a pairwise matrix in
-arcseconds. For example, `np.where(separation <= radius_arcsec)` retains all
-positional candidates before checking multiplicity.
+The spherical-separation helper uses the haversine expression, clips the floating-point argument to [0, 1] and returns pairwise separations in arcseconds. `np.where(separation <= radius_arcsec)` retains every positional candidate within the chosen radius.
 
-A positional match must be interpreted together with identifier uniqueness, multiplicity and the coordinate definition of each supplied catalogue. The geometry function calculates angular separation; physical association and false-match probability require separate analysis.
+Check identifier uniqueness, multiplicity and coordinate definitions when interpreting those candidates. Physical association and false-match probability require additional analysis.

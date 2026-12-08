@@ -1,7 +1,7 @@
-# Public package contents
+# Package contents
 
-This package contains portable mathematical methods, local-array input and fitting interfaces, constructed example data and tests.
+The package includes local-array preparation, an explicit fitting interface, emission-profile measurements, relative-coordinate helpers, a sky-percentile selector and angular-separation geometry. Examples and tests use constructed inputs.
 
-Observatory data access, server details, accounts, credentials, private communication, target lists, research spectra, observed-result tables, original research figures and internal source locations are kept outside the publication directory. The examples read local configuration and generate their inputs mathematically.
+`examples.run_methods` runs profile measurement and pixel selection. `examples.check_pixels` reads locally supplied numeric NPZ arrays. A full fit also needs a local PyQSOFit installation and parameter/template files supplied by the user.
 
-An optional full fit requires a separately installed PyQSOFit backend and locally supplied parameter/template files. The included tests check the interface with a constructed backend. Upstream authorship and licences are recorded in the contribution notes.
+Research spectra, target lists, observed-result tables, original research figures and private data-access material remain in the original project. The [contribution notes](provenance.md) identify the selected methods and upstream software.
