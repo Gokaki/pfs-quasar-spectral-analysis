@@ -1,89 +1,83 @@
 # PFS quasar spectral analysis
 
-Portable methods for analysing locally supplied quasar spectra: preparing pixel arrays, measuring emission-line profiles, comparing relative line velocities and inspecting sky-pixel selection. The package grew from summer research experience and uses constructed inputs for its published examples.
+Measure emission-line profiles and prepare locally supplied quasar-spectrum arrays. The package reconstructs selected broad components, measures their peak and widths, compares relative line velocities and inspects sky-pixel selection. The runnable example generates constructed inputs from a JSON configuration.
 
-I worked on the scientific question, literature reading, spectrum-field interpretation and analysis checks with supervisor guidance. This edition organises selected project methods and a configurable fitting interface. [Contributions and source correspondence](docs/provenance.md) describe that work and the separately supplied upstream software.
+## Try the methods
 
-## How the files work together
-
-Follow [the implementation and data flow](docs/architecture.md) from local input through processing to the output you inspect.
-
-## A practical route through the spectral methods
-
-This repository is for a researcher or developer checking how a quasar line profile becomes a velocity measurement, and how pixel selection or component membership can change that measurement. A broad-line peak, the center of one fitted Gaussian and a narrow-line reference are different quantities. Making the chosen observable explicit is the central use of this portable subset.
-
-Start with the constructed example before connecting a fitting backend:
-
-1. Run the method tests and example command below. The new output directory contains its configuration hash, constructed profile/pixel tables, measured quantities and a figure. The checked example is shown below as [the existing method plot](artifacts/example_run/methods_example.png).
-2. Compare the broad-only maximum with the maximum after adding a narrow component. Inspect which broad components enter the sum and whether adaptive measurement converged. The example's arbitrary-unit profile is a method demonstration, not one of the research spectra.
-3. Inspect the sky-flux selection alongside the excluded-pixel table. Threshold ties and the valid-pixel window are part of the rule; excluding the nominal top tail need not remove exactly five percent.
-4. To fit an authorized spectrum, provide observed-frame arrays, variance/mask information, the external parameter file and explicit fit/component settings through the [fit adapter](pfs_methods/fitting.py). A separate approved backend/template installation is required. The example and injected-backend tests do not perform this observational fit.
-
-| Input | Operation | Output for review |
-| --- | --- | --- |
-| Wavelength, flux density, variance and mask arrays | Validate pixels and convert the stated unit convention | Selected arrays with their original-length selector |
-| Explicitly selected broad components | Reconstruct the summed profile and refine the measurement grid | Broad-only array, peak/width observables and convergence information |
-| Observed science peak and narrow-line reference | Apply the documented relative-coordinate convention | Signed velocity offset relative to that proxy, with the reference qualification kept separate |
-| Measured sky flux in the intended valid context | Apply the retained percentile rule | A pixel exclusion mask for a sensitivity comparison |
-
-### Design choices for inspecting one change at a time
-
-The array interface separates data preparation from a backend installation. Explicit component membership keeps a narrow component or continuum term from silently moving the broad-line observable. Configuration hashes and new output directories preserve the inputs to a comparison. Adaptive-grid convergence addresses numerical resolution; it does not replace observational uncertainty or reference-tracer scatter. The [method notes](docs/methods.md) keep those meanings distinct.
-
-The owner worked on the scientific question, literature, spectrum-field interpretation and the checks used to evaluate results, with supervisor guidance. AI assisted code and analysis. The portable package preserves selected methods and documents its adaptations; upstream fitting and PFS reduction software retain their own authorship. Research spectra, target lists and original figures remain outside this package.
-
-## The measurement being compared
-
-Mg II and [O III] trace different emission regions. This method measures the peak of the sum of selected broad Mg II components after continuum/Fe treatment, and compares it with a narrow [O III] core reference. The centre of an individual broad Gaussian is a model parameter; it is not automatically the peak of the summed broad-line profile.
-
-The sky-selection example shows which supplied pixels a percentile rule excludes. A user can use that mask in a separately configured sensitivity comparison. The published examples contain constructed profiles rather than observational conclusions.
-
-## Run the portable methods
-
-Use Python 3.11 or later with the packages in [requirements.txt](requirements.txt).
-The checked environment used Python 3.14, NumPy 2.4.4, SciPy 1.17.1 and
-Matplotlib 3.10.8.
+Use Python 3.11 or later with [requirements.txt](requirements.txt). The checked environment is Python 3.14.4, NumPy 2.4.4, SciPy 1.17.1 and Matplotlib 3.10.8.
 
 ```sh
 python -m unittest discover -s tests -v
+python -m examples.run_methods --config examples/methods_config.json --output artifacts/local_example --dry-run
 python -m examples.run_methods --config examples/methods_config.json --output artifacts/local_example
 ```
 
-The output directory must be new. The example saves its configuration hash,
-constructed profile/pixel tables, numerical measurements and a figure.
+The dry run checks the configuration and shows the permitted grid sizes. The calculation writes into a new directory; choose another output path for each comparison.
 
-![Constructed-input method example](artifacts/example_run/methods_example.png)
+| File | What to inspect |
+| --- | --- |
+| `result.json` | Effective configuration and hashes, component membership, peak and width measurements, grid sizes and stopping reason |
+| `constructed_profile.csv` | The selected broad profile, added narrow component and their sum |
+| `constructed_pixels.csv` | Constructed noisy pixels, sky values and the original-row exclusion mask |
+| `methods_example.png` | Profile peaks and sky-threshold exclusions; omit with `--no-plot` |
 
-The left panel shows why a narrow component can move the maximum of the total
-profile away from the broad-only peak. The right panel displays the original
-95th-percentile sky selection rule on constructed pixels. This example performs profile measurement and pixel selection on constructed inputs.
+![Constructed profile and pixel-selection example](artifacts/example_run/methods_example.png)
 
-## Methods available for inspection
+The left panel shows how an added narrow component moves the combined maximum away from the broad-profile peak. The right panel shows which constructed pixels meet the sky-selection threshold.
 
-| Method | Implementation | What to look for |
-|---|---|---|
-| Pixel preparation | [spectral_input.py](pfs_methods/spectral_input.py) | Positive variance, dataset-specific mask bits, nm-to-Angstrom and F_nu-to-F_lambda conversion |
-| Broad-profile reconstruction and fit interface | [fitting.py](pfs_methods/fitting.py) | Explicit component membership, ln(wavelength) Gaussians, external parameter file and fitting configuration |
-| Profile measurements | [profiles.py](pfs_methods/profiles.py) | Peak, centroid, finite-window width, competing peaks, half-maximum topology and adaptive grid refinement |
-| Line-coordinate comparison | [coordinates.py](pfs_methods/coordinates.py) | Observed wavelengths, reference convention, population mean correction and velocity sign |
-| Strong-sky pixel selection | [sky_selection.py](pfs_methods/sky_selection.py) | Threshold within the selected valid-pixel window; ties can exclude more than five percent |
-| Catalog geometry | [catalog_geometry.py](pfs_methods/catalog_geometry.py) | Great-circle separation across RA wraparound and retention of multiple positional candidates |
+## Change a component or calculation budget
 
-The tests compare known profile widths and centers, check coordinate/sign
-conventions, preserve sky-threshold ties, reject invalid pixels and exercise an
-injected fitting backend. The injected backend checks argument flow; it does
-not execute PyQSOFit. The [method notes](docs/methods.md) explain the actual
-research workflow and which parts are included here.
+Edit [methods_config.json](examples/methods_config.json) to choose the reference wavelength, measurement window, component amplitudes, velocity offsets, log-wavelength widths and random seed. Wavelengths are in Angstrom and velocities in km/s. The command identifies missing or unknown fields and rejects invalid widths before creating output.
 
-## Using the fit adapter
+Use a point budget to inspect a smaller calculation:
 
-`fit_and_measure` accepts observed-frame arrays, an initial redshift, an explicit
-parameter file, fit context, science window, science-component prefixes and fit
-arguments. The initial redshift places the fitting window; it is not an
-independent systemic-redshift measurement. A PyQSOFit installation and local parameter/template files must be supplied separately. The automated tests cover the adapter interface and mathematical methods.
+```sh
+python -m examples.run_methods --config examples/methods_config.json --output artifacts/small_grid --max-evaluated-points 6002 --no-plot
+```
 
-For observational work, compare residuals, parameter boundaries, alternative models and conditional uncertainty as appropriate for the supplied spectrum.
+This permits the 2,001-point and 4,001-point grids. The result records 6,002 evaluated points and `converged: false`; the command exits with status 3. At least two consecutive stable comparisons are required for convergence. [Resource controls](docs/resources.md) explain the limits and the unchanged default sequence.
 
-## Local inputs and public examples
+Configuration-file resource settings are overridden by the corresponding command-line options. The result saves the effective settings and their hash alongside the hash of the original configuration file.
 
-The runnable example generates its inputs from [the local example configuration](examples/methods_config.json). To analyse other data, supply arrays already available on your own computer. Observatory access, data acquisition, target catalogues, observed-result tables and original research figures are outside this package. [Package contents](docs/release-status.md) records the publication scope.
+## Check your local pixel arrays
+
+Save aligned one-dimensional arrays in an NPZ file with these exact names:
+
+| Array | Unit or type |
+| --- | --- |
+| `wavelength_nm` | Observed wavelength in nm |
+| `flux_njy` | Flux density in nJy; negative finite values are retained |
+| `variance_njy2` | Variance in nJy squared |
+| `bitmask` | Nonnegative integer mask values |
+
+Choose the rejection flags from your input's mask definitions, then run:
+
+```sh
+python -m examples.check_pixels local_pixels.npz --rejected-bits 0x2 --output artifacts/prepared_pixels
+```
+
+The command reports retained and rejected counts, overlapping rejection reasons and wavelength order. It preserves row order and saves the original-length selector with the converted arrays. The default input budget is 64 MiB for the file and 64 MiB for its uncompressed members. [Input preparation](docs/input-quality.md) includes a small file-creation example, output units and mask semantics.
+
+## Fit a supplied spectrum
+
+Pass prepared observed-frame wavelength, flux and one-sigma error arrays to `fit_and_measure`. Supply a local PyQSOFit installation, parameter/template files, an initial redshift, a fitting range, a measurement window and the broad-component prefixes to sum. The adapter checks these settings and the pixel structure before constructing the backend. See the [fit configuration example](docs/methods.md#configure-a-fit).
+
+The broad Mg II observable is the peak of the summed selected broad components after continuum/Fe treatment. An individual Gaussian centre and a narrow [O III] core reference have separate meanings. Check component membership, residuals, parameter boundaries and alternative models when interpreting a fit.
+
+## Follow the implementation
+
+| Operation | Source |
+| --- | --- |
+| Local file checks and pixel selection | [local_input.py](pfs_methods/local_input.py), [spectral_input.py](pfs_methods/spectral_input.py) |
+| Configuration validation | [configuration.py](pfs_methods/configuration.py) |
+| Backend calls and broad-component reconstruction | [fitting.py](pfs_methods/fitting.py) |
+| Peak, widths and adaptive grids | [profiles.py](pfs_methods/profiles.py) |
+| Relative line coordinates | [coordinates.py](pfs_methods/coordinates.py) |
+| Sky-percentile selection | [sky_selection.py](pfs_methods/sky_selection.py) |
+| Pairwise angular separation | [catalog_geometry.py](pfs_methods/catalog_geometry.py) |
+
+The [data flow](docs/architecture.md) connects these modules. [Method notes](docs/methods.md) give the formulas, reference convention and finite-window conditions. The tests cover known Gaussian widths, ambiguous profiles, mask and unit handling, resource limits, configuration errors and backend argument flow using constructed arrays.
+
+## Project background
+
+This work grew from supervised summer research. The owner worked on the scientific question, literature, spectrum-field interpretation and analysis checks; AI assisted implementation and documentation. [Contributions and source correspondence](docs/provenance.md) describe the adaptations and upstream software. [Package contents](docs/release-status.md) records the included material and external fitting dependencies.
