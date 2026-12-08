@@ -1,0 +1,11 @@
+{
+  "reference_A": 2798.75,
+  "measurement_window_A": [2700.0, 2900.0],
+  "broad_components": [
+    {"scale": 3.0, "velocity_kms": -400.0, "sigma_log_lambda": 0.003},
+    {"scale": 1.3, "velocity_kms": 800.0, "sigma_log_lambda": 0.006}
+  ],
+  "narrow_scale": 12.0,
+  "narrow_sigma_log_lambda": 0.00015,
+  "seed": 20261207
+}
