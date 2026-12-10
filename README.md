@@ -80,4 +80,4 @@ The [data flow](docs/architecture.md) connects these modules. [Method notes](doc
 
 ## Project background
 
-This work grew from supervised summer research. The owner worked on the scientific question, literature, spectrum-field interpretation and analysis checks; AI assisted implementation and documentation. [Contributions and source correspondence](docs/provenance.md) describe the adaptations and upstream software. [Package contents](docs/release-status.md) records the included material and external fitting dependencies.
+This work grew from my supervised summer research. I worked on the scientific question and literature, interpreted spectrum fields, and designed the analysis workflow and checks. I used AI to help write and review the code and documentation. [Contributions and source correspondence](docs/provenance.md) describe the adaptations and upstream software. [Package contents](docs/release-status.md) records the included material and external fitting dependencies.
