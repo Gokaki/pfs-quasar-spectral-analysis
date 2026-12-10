@@ -1,6 +1,6 @@
 # Contributions and source correspondence
 
-The owner worked on the scientific question, literature reading, interpretation of spectrum fields and analysis checks with supervisor guidance. AI assisted implementation and documentation. This package organises selected methods, explicit local-array interfaces and constructed-input tests.
+With supervisor guidance, I worked on the scientific question, read the literature and interpreted the spectrum fields. I designed the analysis workflow, chose the checks and reviewed the results. AI helped me write and check code and prepare documentation. This package organises selected methods, explicit local-array interfaces and constructed-input tests.
 
 | Project method | Included implementation |
 | --- | --- |
