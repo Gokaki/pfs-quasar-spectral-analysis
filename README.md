@@ -206,7 +206,7 @@ python -m examples.run_methods --config examples/methods_config.json --output ar
 
 | 文件 | 查看内容 |
 | --- | --- |
-| `result.json` | 有效配置及哈希、成分选择、峰位与宽度、网格大小、停止原因 |
+| `result.json` | 实际生效配置及哈希、成分选择、峰位与宽度、网格大小、停止原因 |
 | `constructed_profile.csv` | 所选宽线轮廓、附加窄线成分及两者之和 |
 | `constructed_pixels.csv` | 构造的含噪像素、天空背景值、对应原始行的排除掩码 |
 | `methods_example.png` | 轮廓峰值及天空光阈值排除；使用`--no-plot`可省略 |
